@@ -209,10 +209,10 @@ static void TestLayoutPresets(TCLMemoryDefaults *prefs, BOOL incompatible) {
     Check(TCLCoverModeValue(@"adaptive_layout") == -1 && TCLCoverModeValue(@"crop_layout") == -1, @"Explicit reset retained advanced overrides");
     for (id bad in @[@"Native", @99, @(-1), @1.5, NSNull.null]) {
         [prefs setObject:bad forKey:TCLLayoutKey]; TCLMigrateLayout();
-        Check(TCLLayoutSelection() == 0, @"Invalid preset did not recover to Classic");
+        Check(TCLLayoutSelection() == 1, @"Invalid preset did not recover to Native");
     }
     [prefs removeObjectForKey:TCLLayoutKey]; TCLMigrateLayout();
-    Check(TCLLayoutSelection() == 0, @"Fresh installation did not select Classic");
+    Check(TCLLayoutSelection() == 1, @"Fresh installation did not select Native");
 }
 static void TestLaunchPreferences(TCLMemoryDefaults *prefs, BOOL incompatible) {
     // Use the production startup path, including migration and stale-marker handling.
@@ -240,11 +240,11 @@ static void TestLaunchPreferences(TCLMemoryDefaults *prefs, BOOL incompatible) {
           atomic_load(&TCLActive[3]) == (incompatible ? -1 : 0), @"Fullscreen retained glass or rail");
     [prefs setObject:@"invalid" forKey:TCLLayoutKey];
     TCLPrepareLaunchPreferences();
-    Check(incompatible ? [[prefs objectForKey:TCLLayoutKey] isEqual:@"invalid"] : TCLLayoutSelection() == 0,
+    Check(incompatible ? [[prefs objectForKey:TCLLayoutKey] isEqual:@"invalid"] : TCLLayoutSelection() == 1,
           @"Invalid mode fallback or unsupported preference preservation failed");
     [prefs.values removeAllObjects];
     TCLPrepareLaunchPreferences();
-    Check(TCLLayoutSelection() == (incompatible ? -1 : 0), @"Fresh launch default incorrect");
+    Check(TCLLayoutSelection() == (incompatible ? -1 : 1), @"Fresh launch default incorrect");
 }
 static void TestBottomReservation(TCLMemoryDefaults *prefs, BOOL incompatible) {
     id service = [NSClassFromString(@"AWEFeedModuleService") new];
@@ -349,7 +349,7 @@ int main(int argc, const char *argv[]) {
             Check([specifier[@"Key"] isEqual:TCLLayoutKey], @"Root exposes conflicting experiment controls");
             Check([specifier[@"Titles"] isEqual:@[@"Classic", @"Native", @"Fullscreen"]], @"Layout titles differ from requested modes");
             Check([specifier[@"Values"] isEqual:@[@0, @1, @2]], @"Layout values incorrect");
-            Check([specifier[@"DefaultValue"] isEqual:@0], @"Fresh layout default is not Classic");
+            Check([specifier[@"DefaultValue"] isEqual:@1], @"Fresh layout default is not Native");
             for (NSNumber *mode in specifier[@"Values"]) {
                 [prefs setObject:mode forKey:specifier[@"Key"]];
                 Check(TCLLayoutSelection() == mode.integerValue, @"Settings selection not accepted");
